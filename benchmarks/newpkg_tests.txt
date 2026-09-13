@@ -1,0 +1,66 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.7, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/moscow/github_version/chanlun.rs/chanlun-py
+configfile: pyproject.toml
+plugins: cov-7.1.0, asyncio-1.3.0, anyio-4.15.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 195 items
+
+tests/test_all.py ...................................................... [ 27%]
+...................F.F..............................s................... [ 64%]
+......................                                                   [ 75%]
+tests/test_position_update.py ........................                   [ 88%]
+tests/test_signal_primitives.py ..F....................                  [100%]
+
+=================================== FAILURES ===================================
+________________________ Test跨线程身份.test_主线程与子线程对象_is一致 _________________________
+tests/test_all.py:1282: in test_主线程与子线程对象_is一致
+    raise err[0]
+tests/test_all.py:1266: in check
+    raise AssertionError(f"缠K[{i}] 主线程与子线程 is 不一致")
+E   AssertionError: 缠K[0] 主线程与子线程 is 不一致
+_________________________ Test跨线程身份.test_多线程并发访问_is一致 __________________________
+tests/test_all.py:1334: in test_多线程并发访问_is一致
+    self.assertEqual(len(errors), 0, "\n".join(errors))
+E   AssertionError: 20 != 0 : 线程1 笔[0] is 不一致
+E   线程1 笔[1] is 不一致
+E   线程1 笔[2] is 不一致
+E   线程1 笔[3] is 不一致
+E   线程1 笔[4] is 不一致
+E   线程1 笔[5] is 不一致
+E   线程1 笔[6] is 不一致
+E   线程1 笔[7] is 不一致
+E   线程1 笔[8] is 不一致
+E   线程1 笔[9] is 不一致
+E   线程2 笔[0] is 不一致
+E   线程2 笔[1] is 不一致
+E   线程2 笔[2] is 不一致
+E   线程2 笔[3] is 不一致
+E   线程2 笔[4] is 不一致
+E   线程2 笔[5] is 不一致
+E   线程2 笔[6] is 不一致
+E   线程2 笔[7] is 不一致
+E   线程2 笔[8] is 不一致
+E   线程2 笔[9] is 不一致
+________________________ test_signal_score_out_of_range ________________________
+tests/test_signal_primitives.py:30: in test_signal_score_out_of_range
+    with pytest.raises(ValueError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValueError
+============================= slowest 10 durations =============================
+3.91s call     tests/test_all.py::Test立体分析器双端一致::test_立体分析逐笔笔序列增长一致
+1.21s call     tests/test_all.py::Test买卖意义双端对比::test_线段获取所有停顿位置双端一致
+1.17s call     tests/test_all.py::Test买卖意义双端对比::test_笔买卖意义双端一致
+1.16s call     tests/test_all.py::Test买卖意义双端对比::test_线段获取内部中枢序列双端一致
+1.15s call     tests/test_all.py::Test买卖意义双端对比::test_笔统计MACD行为双端一致
+1.15s call     tests/test_all.py::Test买卖意义双端对比::test_线段是否背驰过双端一致
+1.14s call     tests/test_all.py::Test买卖意义双端对比::test_笔获取所有停顿位置双端一致
+1.14s call     tests/test_all.py::Test买卖意义双端对比::test_线段统计MACD行为双端一致
+1.14s call     tests/test_all.py::Test买卖意义双端对比::test_线段买卖意义双端一致
+1.14s call     tests/test_all.py::Test买卖意义双端对比::test_笔MACD趋向背驰双端一致
+=========================== short test summary info ============================
+FAILED tests/test_all.py::Test跨线程身份::test_主线程与子线程对象_is一致 - As...
+FAILED tests/test_all.py::Test跨线程身份::test_多线程并发访问_is一致 - Assert...
+FAILED tests/test_signal_primitives.py::test_signal_score_out_of_range - Fail...
+================== 3 failed, 191 passed, 1 skipped in 24.70s ===================
+exit=1

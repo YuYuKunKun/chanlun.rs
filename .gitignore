@@ -1,0 +1,28 @@
+# ---- Rust / Cargo 构建产物 ----
+target/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# ---- 编辑器 / IDE ----
+.idea/
+.vscode/
+
+# ---- 运行日志 ----
+log.txt
+
+# ---- 本地行情数据（仓库已跟踪的测试用例不受影响） ----
+*.nb
+
+# ---- 运行时错误转储 ----
+*_err-*.json
+*_err-*.log
+
+# ---- 基准脚本的切片缓存 ----
+.cache/

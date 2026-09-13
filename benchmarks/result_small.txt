@@ -1,0 +1,52 @@
+Python 3.14.7 | chanlun /home/moscow/.local/lib/python3.14/site-packages/chanlun/__init__.py
+repeat=2, 配置=默认缠论配置, 数据源=big (chanlun-py/tests/btcusd-300-1761327300-1776327900.nb)
+
+==============================================================================
+数据: 目标 2500 根 (实际 2500)  chanlun-py/tests/btcusd-300-1761327300-1776327900.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=2500
+    … multiframe [Python] n=2500
+（repeat=2，本轮总耗时 7.2s）
+
+输出校验: 笔/线段/中枢  Rust=(122, 15, 2)  Python=(122, 15, 2)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0039      0.0064      1.6x          1.57
+feed                0.1892      1.1523      6.1x         75.68
+read_file           0.1951      1.1502      5.9x         78.02
+reanalysis          0.0040      0.0670     16.6x          1.61
+multiframe          0.2269      1.3132      5.8x         90.74
+
+==============================================================================
+数据: 目标 10000 根 (实际 10000)  chanlun-py/tests/btcusd-300-1761327300-1776327900.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=5000
+    … multiframe [Python] n=5000
+（repeat=2，本轮总耗时 51.5s）
+
+输出校验: 笔/线段/中枢  Rust=(567, 75, 9)  Python=(567, 75, 9)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0089      0.0248      2.8x          0.89
+feed                2.5933      8.1163      3.1x        259.33
+read_file           2.8262      8.1339      2.9x        282.62
+reanalysis          0.0777      1.5882     20.4x          7.77
+multiframe          0.8272      3.4216      4.1x         82.72
+
+exit=0

@@ -32,9 +32,52 @@ use std::sync::Arc;
 pub struct 指标计算器;
 
 impl 指标计算器 {
-    /// 增量计算所有开启的指标，将结果写入每一根 K 线。
+    /// 增量计算所有开启的指标，将结果写入 `当前K线`。
     ///
-    pub fn 计算并挂载(全序列: &[Arc<K线>], 配置: &缠论配置) {
+    /// 对照 `chan.py` 的 `指标计算器.计算并挂载(当前K线, 全序列, 配置)`：
+    /// **只处理当前这一根 K 线**，前值取 `全序列[-2]`，不做任何全序列扫描。
+    /// 因此逐根投喂是 O(1)/根，而不是此前的 O(n)/根（累计 O(n²)）。
+    ///
+    /// `当前K线` 必须已经在 `全序列` 末尾（同时间戳更新时 `[-1]` 已被替换，
+    /// `[-2]` 即前一不同时间戳的 K 线）。
+    pub fn 计算并挂载(当前K线: &K线, 全序列: &[Arc<K线>], 配置: &缠论配置) {
+        if !配置.计算指标 && 配置.均线参数列表.is_empty() {
+            return;
+        }
+        let n = 全序列.len();
+        if n == 0 {
+            return;
+        }
+
+        // prev = 全序列[-2]；只在当前K线之前的相邻一根上取锁，不扫全表
+        let prev_guard = if n > 1 {
+            Some(全序列[n - 2].指标.read())
+        } else {
+            None
+        };
+        let prev = prev_guard.as_deref();
+
+        if 配置.计算指标 {
+            Self::_计算MACD组(当前K线, prev, 配置);
+            Self::_计算RSI组(当前K线, prev, 配置);
+            Self::_计算KDJ组(当前K线, prev, 配置);
+            Self::_计算BOLL组(当前K线, prev, 配置);
+        }
+        // 均线：与 chan.py 一致，传入不含当前K线的前缀序列
+        Self::_更新均线(当前K线, &全序列[..n - 1], 配置);
+
+        let 有前值 = prev.is_some();
+        drop(prev_guard);
+        if 有前值 {
+            Self::_回填新指标(全序列, 配置);
+        }
+    }
+
+    /// 批量挂载：对整条序列补齐缺失指标。
+    ///
+    /// 仅用于 `确保指标已计算` 这类一次性场景；全序列扫描只发生一次，
+    /// 之后逐根走 `计算并挂载` 增量路径，不会进入 O(n²)。
+    pub fn 批量计算并挂载(全序列: &[Arc<K线>], 配置: &缠论配置) {
         let n = 全序列.len();
         if n == 0 {
             return;
@@ -43,40 +86,46 @@ impl 指标计算器 {
             return;
         }
 
-        // 找到第一个 MACD 缺失的 K 线索引，若全部已有则只处理最后一根
+        // 找到第一根 MACD 缺失的 K 线，若全部已有则只处理最后一根
         let start = 全序列
             .iter()
             .position(|k| k.macd().is_none())
             .unwrap_or(n - 1);
 
         for i in start..n {
-            let 当前K线 = &全序列[i];
-            let 现有序列 = &全序列[..i];
+            Self::计算并挂载(&全序列[i], &全序列[..=i], 配置);
+        }
+    }
 
-            // 确保 prev guard 在写入当前K线前释放
+    /// 判断整条序列是否已按当前配置算好指标（幂等快速判定）。
+    ///
+    /// 依据流式管线的不变式：只要最后一根 K 线含当前配置的全部键，
+    /// 则它成为最后一根时已算过，且此前新增参数会由 `_回填新指标` 补齐历史。
+    pub fn 指标已就绪(全序列: &[Arc<K线>], 配置: &缠论配置) -> bool {
+        let Some(last) = 全序列.last() else {
+            return false;
+        };
+        let guard = last.指标.read();
+        if 配置.计算指标 {
+            // 注意：容器预注册了 macd/rsi/kdj/boll 槽位，必须用「值是否存在」判断
+            let 缺 = |key: &str| guard.获取(key).is_none();
+            if 配置.MACD_参数列表.iter().any(|p| 缺(&p.0))
+                || 配置.RSI_周期列表.iter().any(|p| 缺(&p.0))
+                || 配置.KDJ_参数列表.iter().any(|p| 缺(&p.0))
+                || 配置.BOLL_参数列表.iter().any(|p| 缺(&p.0))
             {
-                let prev = if i > 0 {
-                    Some(全序列[i - 1].指标.read())
-                } else {
-                    None
-                };
-                let prev_deref = prev.as_deref();
-
-                if 配置.计算指标 {
-                    Self::_计算MACD组(当前K线, prev_deref, 配置);
-                    Self::_计算RSI组(当前K线, prev_deref, 配置);
-                    Self::_计算KDJ组(当前K线, prev_deref, 配置);
-                    Self::_计算BOLL组(当前K线, prev_deref, 配置);
-                }
-                Self::_更新均线(当前K线, 现有序列, 配置);
-                // prev guard dropped here
+                return false;
             }
         }
-
-        // 回填：若有新增指标参数但首K线未被本轮计算覆盖，仍需填充历史K线
-        if n > 1 && start > 0 {
-            Self::_回填新指标(全序列, 配置);
+        if !配置.均线参数列表.is_empty() {
+            let Some(均线) = guard.均线() else {
+                return false;
+            };
+            if 配置.均线参数列表.iter().any(|p| !均线.contains_key(&p.0)) {
+                return false;
+            }
         }
+        true
     }
 
     fn _计算MACD组(当前K线: &K线, prev: Option<&指标容器>, 配置: &缠论配置) {
@@ -450,7 +499,7 @@ mod tests {
         let seq = vec![k线.clone()];
         let 配置 = 缠论配置::default();
 
-        指标计算器::计算并挂载(&seq, &配置);
+        指标计算器::计算并挂载(&seq[0], &seq, &配置);
 
         // 单根 K 线首次计算：MACD DIF=0（EMA=SMA 初始近似），柱=0
         let m = k线.macd().expect("MACD 应已挂载");
@@ -470,7 +519,7 @@ mod tests {
 
         // 逐根计算（模拟流式投喂）
         for i in 0..seq.len() {
-            指标计算器::计算并挂载(&seq[..=i], &配置);
+            指标计算器::计算并挂载(&seq[i], &seq[..=i], &配置);
         }
 
         // 第 5 根 K 线的 MACD DIF 应 > 0（持续上涨）
@@ -501,13 +550,13 @@ mod tests {
         let 配置 = 缠论配置::default();
 
         // 第一轮：只计算默认 macd 组
-        指标计算器::计算并挂载(&seq[..=2], &配置);
+        指标计算器::计算并挂载(&seq[2], &seq[..=2], &配置);
         assert!(seq[2].macd().is_some());
 
         // 第二轮：新增一组 MACD 参数，模拟用户后期追加指标
         let mut 配置2 = 配置.clone();
         配置2.MACD_参数列表.push(("extra_macd".into(), "收".into(), 5, 10, 3));
-        指标计算器::计算并挂载(&seq[..=2], &配置2);
+        指标计算器::计算并挂载(&seq[2], &seq[..=2], &配置2);
 
         // 最后一根K线应同时有默认和 extra MACD
         let last = &seq[2];
@@ -524,7 +573,7 @@ mod tests {
         let seq = 生成上涨序列(2, 1000, 100.0);
         let 配置 = 缠论配置::default();
 
-        指标计算器::计算并挂载(&seq[..=1], &配置);
+        指标计算器::计算并挂载(&seq[1], &seq[..=1], &配置);
 
         let last = &seq[1];
         assert!(last.macd().is_some(), "MACD 应已挂载");
@@ -558,7 +607,7 @@ mod tests {
             ("SMA_3".into(), "收".into(), "SMA".into(), 3),
         ];
 
-        指标计算器::计算并挂载(&seq[..=4], &配置);
+        指标计算器::计算并挂载(&seq[4], &seq[..=4], &配置);
 
         let last = &seq[4];
         let ma_val = last.ma("SMA_3").expect("SMA_3 应已挂载");
@@ -617,7 +666,7 @@ mod tests {
 
         // 逐根增量计算（模拟流式管线）
         for i in 0..seq.len() {
-            指标计算器::计算并挂载(&seq[..=i], &配置);
+            指标计算器::计算并挂载(&seq[i], &seq[..=i], &配置);
         }
 
         // ── 验证每根 K 线都有指标 ──
@@ -694,5 +743,46 @@ mod tests {
             "  BOLL:  上={:.4}  中={:.4}  下={:.4}",
             b.上轨, b.中轨, b.下轨,
         );
+    }
+
+    /// 逐根增量应与一次性批量得到完全相同的指标值（等价性回归）。
+    #[test]
+    fn test_逐根增量_与批量结果一致() {
+        let 配置 = 缠论配置::default();
+
+        let 逐根 = 生成上涨序列(60, 1000, 100.0);
+        for i in 0..逐根.len() {
+            指标计算器::计算并挂载(&逐根[i], &逐根[..=i], &配置);
+        }
+
+        let 批量 = 生成上涨序列(60, 1000, 100.0);
+        指标计算器::批量计算并挂载(&批量, &配置);
+
+        for (i, (a, b)) in 逐根.iter().zip(批量.iter()).enumerate() {
+            let ma = a.macd().unwrap();
+            let mb = b.macd().unwrap();
+            assert_eq!(ma.DIF, mb.DIF, "K线[{i}] DIF 不一致");
+            assert_eq!(ma.DEA, mb.DEA, "K线[{i}] DEA 不一致");
+            assert_eq!(ma.MACD柱, mb.MACD柱, "K线[{i}] MACD柱 不一致");
+            assert_eq!(a.rsi().unwrap().RSI, b.rsi().unwrap().RSI, "K线[{i}] RSI 不一致");
+            assert_eq!(a.kdj().unwrap().K, b.kdj().unwrap().K, "K线[{i}] KDJ.K 不一致");
+            assert_eq!(
+                a.boll().unwrap().中轨,
+                b.boll().unwrap().中轨,
+                "K线[{i}] BOLL中轨 不一致"
+            );
+        }
+    }
+
+    /// 指标已就绪：未计算为 false，逐根算完后为 true。
+    #[test]
+    fn test_指标已就绪判定() {
+        let seq = 生成上涨序列(5, 1000, 100.0);
+        let 配置 = 缠论配置::default();
+        assert!(!指标计算器::指标已就绪(&seq, &配置), "未计算时应为 false");
+        for i in 0..seq.len() {
+            指标计算器::计算并挂载(&seq[i], &seq[..=i], &配置);
+        }
+        assert!(指标计算器::指标已就绪(&seq, &配置), "逐根算完后应为 true");
     }
 }

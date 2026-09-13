@@ -1,0 +1,100 @@
+Python 3.14.7 | chanlun /home/moscow/.local/lib/python3.14/site-packages/chanlun/__init__.py
+repeat=2, 配置=默认缠论配置
+
+==============================================================================
+数据: 目标 2500 根 (实际 2500)  chanlun-py/tests/btcusd-300-1777649100-1778398800.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=2500
+    … multiframe [Python] n=2500
+（repeat=2，本轮总耗时 7.6s）
+
+输出校验: 笔/线段/中枢  Rust=(152, 26, 4)  Python=(152, 26, 4)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0042      0.0067      1.6x          1.67
+feed                0.1928      1.1659      6.0x         77.11
+read_file           0.2060      1.2012      5.8x         82.41
+reanalysis          0.0072      0.0922     12.9x          2.87
+multiframe          0.2345      1.3453      5.7x         93.80
+
+==============================================================================
+数据: 目标 10000 根 (实际 10000)  chanlun-py/tests/btcusd-300-1761327300-1776327900.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=5000
+    … multiframe [Python] n=5000
+（repeat=2，本轮总耗时 51.2s）
+
+输出校验: 笔/线段/中枢  Rust=(567, 75, 9)  Python=(567, 75, 9)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0096      0.0258      2.7x          0.96
+feed                2.5119      8.0817      3.2x        251.19
+read_file           2.7746      8.1454      2.9x        277.46
+reanalysis          0.0789      1.5585     19.7x          7.89
+multiframe          0.8261      3.3634      4.1x         82.61
+
+==============================================================================
+数据: 目标 25000 根 (实际 25000)  chanlun-py/tests/btcusd-300-1761327300-1776327900.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=5000
+    … multiframe [Python] n=5000
+（repeat=1，本轮总耗时 152.8s）
+
+输出校验: 笔/线段/中枢  Rust=(1344, 187, 25)  Python=(1344, 187, 25)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0264      0.0618      2.3x          1.05
+feed               33.0591     24.2216      0.7x       1322.36
+read_file          44.4286     24.6061      0.6x       1777.14
+reanalysis          0.9889     20.4640     20.7x         39.56
+multiframe          0.8154      3.3584      4.1x         32.62
+
+==============================================================================
+数据: 目标 50003 根 (实际 50003)  chanlun-py/tests/btcusd-300-1761327300-1776327900.nb
+==============================================================================
+    … kline_create
+    … feed [Rust]
+    … feed [Python]
+    … read_file [Rust]
+    … read_file [Python]
+    … reanalysis [Rust]
+    … reanalysis [Python]
+    … multiframe [Rust] n=5000
+    … multiframe [Python] n=5000
+（repeat=1，本轮总耗时 743.3s）
+
+输出校验: 笔/线段/中枢  Rust=(2796, 374, 48)  Python=(2796, 374, 48)  ✓ 一致
+
+任务                 Rust(s)   Python(s)        倍数  Rust/bar(µs)
+--------------------------------------------------------------
+kline_create        0.0540      0.1524      2.8x          1.08
+feed              178.9936     65.3169      0.4x       3579.66
+read_file         258.2181     68.2493      0.3x       5164.05
+reanalysis          7.5851    159.3454     21.0x        151.69
+multiframe          0.8440      3.3651      4.0x         16.88
+
+exit=0

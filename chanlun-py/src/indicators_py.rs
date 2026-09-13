@@ -981,17 +981,19 @@ impl 指标计算器Py {
     /// 增量计算所有开启的指标，将结果写入 当前K线.指标
     #[staticmethod]
     fn 计算并挂载(
-        _当前K线: &Bound<'_, crate::kline_py::K线Py>,
+        当前K线: &Bound<'_, crate::kline_py::K线Py>,
         全序列: Vec<Py<crate::kline_py::K线Py>>,
         配置: &Bound<'_, crate::config_py::缠论配置Py>,
         py: Python<'_>,
     ) -> PyResult<()> {
         let config = 配置.borrow().to_rust_config(py)?;
+        let 当前_rust = 当前K线.borrow().inner.clone();
         let 全序列_rust: Vec<Arc<chanlun::kline::bar::K线>> = 全序列
             .iter()
             .map(|k| k.bind(py).borrow().inner.clone())
             .collect();
-        chanlun::indicators::指标计算器::计算并挂载(&全序列_rust, &config);
+        // 对照 chan.py：只增量计算 当前K线（必须位于 全序列 末尾）
+        chanlun::indicators::指标计算器::计算并挂载(&当前_rust, &全序列_rust, &config);
         Ok(())
     }
 }
