@@ -14,12 +14,14 @@
 ## 当前状态（最后更新：2026-09-13）
 
 - 分支：`develop`
-- 本地领先 `origin/develop`：**1 个提交**（`f239ca1`，未推送）
+- 本地领先 `origin/develop`：**3 个提交**（均未推送）
 - 工作区：无已跟踪改动
 - 最近提交：
 
 | 提交 | 说明 |
 |---|---|
+| `1935b26` | 新增 移植覆盖度审计：工具 + 三列矩阵报告 + 档案记录 |
+| `1fe8646` | 新增 工作档案与智能体入口 |
 | `f239ca1` | 修复 扩展中枢被误弹：扩展线段裁剪不得替换 Arc |
 | `a4399ba` | 修复 指标计算 O(n²)：按 chan.py 改回增量挂载（已 push） |
 
@@ -35,6 +37,7 @@
 | P6 | `main` 与 `develop` 分叉：合并两个方向都冲突 12 个文件 | 中 | 待决策 | [2026-09-13](2026-09-13-指标与中枢修复.md#main-与-develop-分叉) |
 | P7 | 既有失败测试未修：Rust `test_call_signal_youwukuncheng`；Python 3 个（跨线程身份 ×2 + Signal score） | 中 | 待修 | 同上 |
 | P8 | 文档与代码脱节：README 写「已注册 8 个信号」实为 6，仍引用已删除的 `youwukuncheng` 信号 | 低 | 待修 | 同上 |
+| P9 | 移植覆盖度真实缺口 7 项：`指标容器.__setitem__/项目`、`K线.最高价/最低价`、`Event/Position.get_signals_config`、模块级 `get_signals_config` | 中 | 待修 | [2026-09-13 审计](2026-09-13-移植覆盖度审计.md)、`docs/port_coverage.md` |
 
 ## 关键命令速查
 
@@ -65,3 +68,6 @@ python3 benchmarks/three_way_diff.py --root benchmarks/.cache/three_way
 | 日期 | 主题 | 涉及层 |
 |---|---|---|
 | 2026-09-13 | [指标 O(n²) 修复 + 扩展中枢 parity 修复](2026-09-13-指标与中枢修复.md) | 原生层 / 绑定层 |
+| 2026-09-13 | [移植覆盖度审计](2026-09-13-移植覆盖度审计.md) | 对照层 / 原生层 / 绑定层（只读） |
+
+另有常驻文档：**`docs/port_coverage.md`**（移植覆盖度三列矩阵，由 `tools/port_audit.py` 生成）。
