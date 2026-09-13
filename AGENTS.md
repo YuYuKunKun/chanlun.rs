@@ -49,6 +49,13 @@ PYTHONPATH=$PWD/../benchmarks/.cache/newpkg python3 -m pytest tests/ -q
 | `three_way_diff.py` | 三方产物逐文件比对 |
 | `README.md` / `three_way_report.md` | 结论与数据 |
 
+## 移植覆盖度
+
+- 报告：`docs/port_coverage.md`（对照层 → 原生层 / 绑定层 三列矩阵）
+- 生成：`python3 tools/port_audit.py --report docs/port_coverage.md`（**报告勿手改**，
+  分类规则固化在脚本里；不要手改报告）
+- 现状：37 类 / 350 方法 / 22 顶层函数中，真实缺口 **7 项**（见报告第一节）。
+
 ## 当前状态（2026-09-13）
 
 - 分支 `develop`，工作区干净；本地领先 `origin/develop` **1 个提交**（`f239ca1`，未推送）。
