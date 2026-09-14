@@ -805,6 +805,22 @@ impl 指标容器Py {
         }
     }
 
+    /// `容器[name] = value` — 对照 chan.py 的 `指标容器.__setitem__`
+    fn __setitem__(&mut self, 名称: &str, 值: &Bound<'_, PyAny>) -> PyResult<()> {
+        self.设置(名称, 值)
+    }
+
+    /// 返回所有非 None 指标的 `(名称, 值)` 列表 — 对照 chan.py 的 `指标容器.项目()`
+    fn 项目(&self, py: Python<'_>) -> PyResult<Vec<(String, Py<PyAny>)>> {
+        let mut 结果 = Vec::new();
+        for key in self.inner._数据.keys() {
+            if let Some(v) = self.inner.获取(key) {
+                结果.push((key.clone(), 指标值_to_py(v, py)?));
+            }
+        }
+        Ok(结果)
+    }
+
     fn __getattr__(&self, 名称: &str, py: Python<'_>) -> PyResult<Py<PyAny>> {
         if 名称 == "_数据" {
             // 返回内部数据字典的 Python 表示

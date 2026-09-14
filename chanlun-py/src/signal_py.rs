@@ -459,6 +459,18 @@ impl EventPy {
         .map_err(PyValueError::new_err)?;
         Ok(EventPy { inner })
     }
+
+    /// 获取事件的信号配置（对照 chan.py 的 `Event.get_signals_config`）。
+    ///
+    /// 委托 Python 侧 `chanlun.chan_external.get_signals_config`：`SignalsParser`
+    /// 需要解析 Python 信号函数的文档字符串，按迁移设计保留在 Python。
+    #[pyo3(signature = (signals_module = "chanlun.signals"))]
+    fn get_signals_config(&self, py: Python<'_>, signals_module: &str) -> PyResult<Py<PyAny>> {
+        let m = py.import("chanlun.chan_external")?;
+        m.getattr("get_signals_config")?
+            .call1((self.inner.unique_signals(), signals_module))
+            .map(|o| o.unbind())
+    }
 }
 
 /// Position 绑定（可子类化）。Python 子类应实现 update() 状态机。
@@ -576,6 +588,17 @@ impl PositionPy {
     #[getter]
     fn unique_signals(&self) -> Vec<String> {
         self.inner.unique_signals()
+    }
+
+    /// 获取事件的信号配置（对照 chan.py 的 `Position.get_signals_config`）。
+    ///
+    /// 与 Event 相同，委托 Python 侧 `chanlun.chan_external.get_signals_config`。
+    #[pyo3(signature = (signals_module = ""))]
+    fn get_signals_config(&self, py: Python<'_>, signals_module: &str) -> PyResult<Py<PyAny>> {
+        let m = py.import("chanlun.chan_external")?;
+        m.getattr("get_signals_config")?
+            .call1((self.inner.unique_signals(), signals_module))
+            .map(|o| o.unbind())
     }
 
     // --- 状态 getter（新增）---

@@ -36,32 +36,26 @@ BIND_SRC = os.path.join(ROOT, "chanlun-py", "src")
     "ValidationError": ("不适用", "Python 异常类型；核心用 `Result`"),
     "均线工具": ("等价替代", "核心 `指标计算器::_增量SMA/_增量EMA`；绑定层有 `均线工具Py`"),
     "指标": ("等价替代", "核心 `indicators::K线取值`；绑定层有 `指标Py`"),
-    "SignalsParser": ("不适用", "由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de）"),
-    "信号计算器": ("等价替代", "核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py`"),
+    "SignalsParser": ("等价替代", "Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露"),
+    "信号计算器": ("等价替代", "核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露"),
 }
 
 # 方法：同名匹配不到，但等价 / 缺口
 方法分类 = {
-    ("K线", "最高价"): ("缺口", "绑定层未暴露 `高` 的别名 property（chan.py 有 `.最高价`）"),
-    ("K线", "最低价"): ("缺口", "绑定层未暴露 `低` 的别名 property"),
     ("K线", "__bytes__"): ("等价替代", "绑定层 `kline_py.rs` 已实现 `__bytes__`（核心无同名 fn）"),
     ("指标容器", "__getattr__"): ("等价替代", "绑定层 `indicators_py.rs` 已实现"),
     ("指标容器", "__setattr__"): ("等价替代", "绑定层已实现"),
     ("指标容器", "__delattr__"): ("等价替代", "绑定层已实现"),
     ("指标容器", "__getitem__"): ("等价替代", "绑定层已实现"),
-    ("指标容器", "__setitem__"): ("缺口", "绑定层缺 `__setitem__`"),
     ("指标容器", "__contains__"): ("等价替代", "绑定层已实现"),
-    ("指标容器", "项目"): ("缺口", "绑定层缺 `项目` 属性"),
     ("虚线", "笔序列"): ("等价替代", "绑定层 `structure_py.rs` 已实现"),
     ("观察者", "观察员"): ("等价替代", "绑定层 `business_py.rs` 已实现（返回自身引用）"),
     ("Factor", "dump"): ("等价替代", "绑定层 `signal_py.rs` 已实现"),
     ("Factor", "load"): ("等价替代", "绑定层已实现"),
     ("Event", "dump"): ("等价替代", "绑定层已实现"),
     ("Event", "load"): ("等价替代", "绑定层已实现"),
-    ("Event", "get_signals_config"): ("缺口", "核心与绑定层均未实现"),
     ("Position", "dump"): ("等价替代", "绑定层已实现"),
     ("Position", "load"): ("等价替代", "绑定层已实现"),
-    ("Position", "get_signals_config"): ("缺口", "核心与绑定层均未实现"),
     ("基础买卖点", "当前K线"): ("等价替代", "绑定层已暴露"),
     ("基础买卖点", "破位值"): ("等价替代", "绑定层已暴露"),
     ("缠论配置", "兼容旧版本配置"): ("机制不同", "核心用 serde `#[serde(default)]` + 字段白名单，非同名函数"),
@@ -83,7 +77,7 @@ BIND_SRC = os.path.join(ROOT, "chanlun-py", "src")
     "注入依赖": ("不适用", "Python 注册表机制；Rust 用编译期 inventory"),
     "import_by_name": ("不适用", "Python 动态导入；Rust 用 `#[signal]` 编译期注册"),
     "create_single_signal": ("等价替代", "核心 `Signal::new_empty` / `Signal::new`"),
-    "get_signals_config": ("缺口", "核心与绑定层均未实现（仅 Python `signal_orchestrator.py` 有）"),
+    "get_signals_config": ("等价替代", "`chan_external.get_signals_config`（SignalsParser 实现），由 `__init__` 懒加载暴露"),
     "测试_读取数据": ("等价替代", "核心 CLI `chanlun read`（`main.rs`）"),
     "测试_周期合成": ("等价替代", "核心 CLI `chanlun synth`（`main.rs`）"),
     "测试_指标挂载": ("不适用", "Python 侧测试辅助"),
@@ -201,6 +195,18 @@ def 抽取绑定():
             s = _去注释(open(os.path.join(dirpath, f), encoding="utf-8").read())
             for m in re.finditer(r"#\[pyfunction[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*fn\s+([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)", s):
                 out.setdefault("__module__", set()).add(m.group(1))
+
+    # 绑定层的 Python 包（`chanlun-py/chanlun/*.py`）：懒加载/包装实现也算已暴露
+    py_dir = os.path.join(ROOT, "chanlun-py", "chanlun")
+    if os.path.isdir(py_dir):
+        for f in sorted(os.listdir(py_dir)):
+            if not f.endswith(".py"):
+                continue
+            s = open(os.path.join(py_dir, f), encoding="utf-8").read()
+            for m in re.finditer(
+                r"^(?:def|class)\s+([A-Za-z_\u4e00-\u9fff][\w\u4e00-\u9fff]*)", s, re.M
+            ):
+                out.setdefault(m.group(1), set())
     return out
 
 

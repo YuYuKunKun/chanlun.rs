@@ -6,21 +6,13 @@
 
 - 对照层 `chan.py`：**37 个类 / 350 个方法 / 22 个顶层函数**
 - 原生层 `chanlun/src`：51 个类型
-- 绑定层 `chanlun-py/src`：33 个 pyclass/模块集合
-- 方法判定：{'已移植': 258, '等价替代': 25, '不适用': 5, '机制不同': 1, '缺口': 6}
-- **真实缺口：7 项**
+- 绑定层 `chanlun-py/src`：113 个 pyclass/模块集合
+- 方法判定：{'已移植': 264, '等价替代': 29, '不适用': 1, '机制不同': 1}
+- **真实缺口：0 项**
 
 ## 一、真实缺口（对照层有、原生层与绑定层都没有）
 
-| 类型 | 名称 | 说明 |
-|---|---|---|
-| 方法 | `指标容器.__setitem__` | 绑定层缺 `__setitem__` |
-| 方法 | `指标容器.项目` | 绑定层缺 `项目` 属性 |
-| 方法 | `K线.最高价` | 绑定层未暴露 `高` 的别名 property（chan.py 有 `.最高价`） |
-| 方法 | `K线.最低价` | 绑定层未暴露 `低` 的别名 property |
-| 方法 | `Event.get_signals_config` | 核心与绑定层均未实现 |
-| 方法 | `Position.get_signals_config` | 核心与绑定层均未实现 |
-| 函数 | `get_signals_config` | 核心与绑定层均未实现（仅 Python `signal_orchestrator.py` 有） |
+（无）
 
 ## 二、类覆盖
 
@@ -29,8 +21,8 @@
 | `买卖点类型` | 4 | `买卖点类型` | ✓ | 已移植 |  |
 | `基础买卖点` | 10 | `基础买卖点` | ✓ | 已移植 |  |
 | `买卖点` | 7 | `买卖点` | ✓ | 已移植 |  |
-| `datetime` | 3 | — | — | 不适用 | Python `datetime` 兼容包装，核心统一用 i64 时间戳 |
-| `ValidationError` | 0 | — | — | 不适用 | Python 异常类型；核心用 `Result` |
+| `datetime` | 3 | — | ✓ | 不适用 | Python `datetime` 兼容包装，核心统一用 i64 时间戳 |
+| `ValidationError` | 0 | — | ✓ | 不适用 | Python 异常类型；核心用 `Result` |
 | `缠论配置` | 16 | `缠论配置` | ✓ | 已移植 |  |
 | `相对方向` | 10 | `相对方向` | ✓ | 已移植 |  |
 | `分型结构` | 3 | `分型结构` | ✓ | 已移植 |  |
@@ -50,19 +42,19 @@
 | `虚线` | 37 | `虚线` | ✓ | 已移植 |  |
 | `笔` | 15 | `笔` | ✓ | 已移植 |  |
 | `线段特征` | 14 | `线段特征` | ✓ | 已移植 |  |
-| `特征分型` | 3 | `特征分型` | — | 已移植 |  |
+| `特征分型` | 3 | `特征分型` | ✓ | 已移植 |  |
 | `线段` | 30 | `线段` | ✓ | 已移植 |  |
 | `中枢` | 26 | `中枢` | ✓ | 已移植 |  |
 | `观察者` | 24 | `观察者` | ✓ | 已移植 |  |
 | `K线合成器` | 11 | `K线合成器` | ✓ | 已移植 |  |
 | `立体分析器` | 4 | `立体分析器` | ✓ | 已移植 |  |
-| `Operate` | 1 | `Operate` | — | 已移植 |  |
+| `Operate` | 1 | `Operate` | ✓ | 已移植 |  |
 | `Signal` | 5 | `Signal` | ✓ | 已移植 |  |
 | `Factor` | 5 | `Factor` | ✓ | 已移植 |  |
 | `Event` | 6 | `Event` | ✓ | 已移植 |  |
-| `SignalsParser` | 5 | — | — | 不适用 | 由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de） |
+| `SignalsParser` | 5 | — | ✓ | 等价替代 | Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露 |
 | `Position` | 8 | `Position` | ✓ | 已移植 |  |
-| `信号计算器` | 12 | — | — | 等价替代 | 核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
+| `信号计算器` | 12 | — | ✓ | 等价替代 | 核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
 
 ## 三、方法：等价替代 / 不适用 / 机制不同
 
@@ -84,21 +76,21 @@
 | `Factor.load` | — | ✓ | 等价替代 | 绑定层已实现 |
 | `Event.dump` | — | ✓ | 等价替代 | 绑定层已实现 |
 | `Event.load` | — | ✓ | 等价替代 | 绑定层已实现 |
-| `SignalsParser.parse_params` | — | — | 不适用 | 随 `SignalsParser` 整体处理：由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de） |
-| `SignalsParser.get_function_name` | — | — | 不适用 | 随 `SignalsParser` 整体处理：由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de） |
-| `SignalsParser.config_to_keys` | — | — | 不适用 | 随 `SignalsParser` 整体处理：由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de） |
-| `SignalsParser.parse` | — | — | 不适用 | 随 `SignalsParser` 整体处理：由 `#[signal]` 宏 + `inventory` 注册表取代（提交 16ed3de） |
+| `SignalsParser.parse_params` | — | — | 等价替代 | 随 `SignalsParser` 整体处理：Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露 |
+| `SignalsParser.get_function_name` | — | — | 等价替代 | 随 `SignalsParser` 整体处理：Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露 |
+| `SignalsParser.config_to_keys` | — | — | 等价替代 | 随 `SignalsParser` 整体处理：Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露 |
+| `SignalsParser.parse` | — | — | 等价替代 | 随 `SignalsParser` 整体处理：Rust 用 `#[signal]` 宏 + `inventory` 注册表；Python 侧同名实现保留在 `chan_external.py` 并由 `__init__` 懒加载暴露 |
 | `Position.dump` | — | ✓ | 等价替代 | 绑定层已实现 |
 | `Position.load` | — | ✓ | 等价替代 | 绑定层已实现 |
-| `信号计算器.信号字典` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器.信号配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器.信号配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器._去重配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器._预加载信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器._解析信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器.从信号列表提取配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器._执行信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
-| `信号计算器.获取周期观察者` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）+ Python `signal_orchestrator.py` |
+| `信号计算器.信号字典` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器.信号配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器.信号配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器._去重配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器._预加载信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器._解析信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器.从信号列表提取配置` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器._执行信号函数` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
+| `信号计算器.获取周期观察者` | — | — | 等价替代 | 随 `信号计算器` 整体处理：核心 `SignalEngine`（绑定 `信号引擎`）；Python 侧 `chan_external.信号计算器` 由 `__init__` 懒加载暴露 |
 
 ## 四、顶层函数
 
@@ -120,7 +112,7 @@
 | `转化为时间戳` | — | ✓ | 已移植 |  |
 | `转化为时间戳_数字` | — | ✓ | 已移植 |  |
 | `import_by_name` | — | — | 不适用 | Python 动态导入；Rust 用 `#[signal]` 编译期注册 |
-| `get_signals_config` | — | — | 缺口 | 核心与绑定层均未实现（仅 Python `signal_orchestrator.py` 有） |
+| `get_signals_config` | — | ✓ | 等价替代 | `chan_external.get_signals_config`（SignalsParser 实现），由 `__init__` 懒加载暴露 |
 | `create_single_signal` | — | — | 等价替代 | 核心 `Signal::new_empty` / `Signal::new` |
 | `测试_读取数据` | — | — | 等价替代 | 核心 CLI `chanlun read`（`main.rs`） |
 | `测试_周期合成` | — | — | 等价替代 | 核心 CLI `chanlun synth`（`main.rs`） |

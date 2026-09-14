@@ -11,4 +11,3 @@ from chanlun.signals.demo import macd_金叉
 from chanlun.signals.demo import cxt_bi_end_V230222
 from chanlun.signals.demo import cxt_停顿分型_V230106
 from chanlun.signals.demo import bar_zdt_V230331
-from chanlun.signals.youwukuncheng import *

@@ -52,7 +52,6 @@ from datetime import datetime, timedelta
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
-import numpy as np
 from loguru import logger
 
 from chanlun import K线, 虚线, 中枢, 观察者, 立体分析器

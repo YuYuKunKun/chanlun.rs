@@ -45,6 +45,10 @@ __all__ = [
     "线段特征相等",
     "中枢相等",
     "虚线相等",
+    # 信号配置解析（Python 侧实现，见文件末尾懒加载）
+    "get_signals_config",
+    "SignalsParser",
+    "信号计算器",
 ]
 from ._chanlun import *
 from ._chanlun import set_log_level as _rs_set_log_level, get_log_level as _rs_get_log_level
@@ -113,3 +117,26 @@ def set_rs_log_level(level: str):
 def get_rs_log_level() -> str:
     """获取 Rust 侧日志级别"""
     return _rs_get_log_level()
+
+
+# ---- 信号配置解析（Python 侧）----
+#
+# `SignalsParser` 需要解析 Python 信号函数的文档字符串，按迁移设计保留在 Python；
+# `chan_external` 内已有实现。这里用模块级 `__getattr__` 懒加载暴露，
+# 避免 `import chanlun` 时加载整个信号编排模块。
+
+_懒暴露 = {
+    "get_signals_config": ".chan_external",
+    "SignalsParser": ".chan_external",
+    "信号计算器": ".chan_external",
+}
+
+
+def __getattr__(name):
+    _目标模块 = _懒暴露.get(name)
+    if _目标模块 is not None:
+        from importlib import import_module
+
+        return getattr(import_module(_目标模块, __name__), name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+

@@ -123,6 +123,18 @@ impl K线Py {
         self.inner.低
     }
 
+    /// `K线.最高价` — `高` 的别名（对照 chan.py）
+    #[getter]
+    fn 最高价(&self) -> f64 {
+        self.inner.高
+    }
+
+    /// `K线.最低价` — `低` 的别名（对照 chan.py）
+    #[getter]
+    fn 最低价(&self) -> f64 {
+        self.inner.低
+    }
+
     #[getter]
     fn 开盘价(&self) -> f64 {
         self.inner.开盘价
